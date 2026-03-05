@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Undercover 🕵️</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #0d0d1a;
+  --card: #161628;
+  --card2: #1e1e35;
+  --border: rgba(255,255,255,0.08);
+  --text: #f0f0ff;
+  --muted: #8888aa;
+  --r: #ff5757;
+  --y: #ffd166;
+  --g: #06d6a0;
+  --b: #4cc9f0;
+  --p: #b5179e;
+  --o: #ff9f1c;
+  --rad: 18px;
+}
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 15%, rgba(255,87,87,0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 50% at 85% 85%, rgba(76,201,240,0.1) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 60% at 50% 50%, rgba(181,23,158,0.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* ── SCREENS ── */
+.screen { display: none; position: relative; z-index: 1; min-height: 100vh; padding: 28px 20px 40px; flex-direction: column; align-items: center; }
+.screen.active { display: flex; animation: fadeUp .35s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+
+/* ── LOGO ── */
+.logo {
+  font-family: 'Fredoka One', cursive;
+  font-size: 3.2rem;
+  background: linear-gradient(135deg, var(--r) 0%, var(--y) 50%, var(--b) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  text-align: center; line-height: 1.1;
+}
+.logo-sub { color: var(--muted); font-size: .8rem; letter-spacing: 3px; text-transform: uppercase; text-align: center; margin-top: 4px; }
+
+/* ── APP TITLE ── */
+.app-title-main {
+  font-family: 'Bungee', cursive;
+  font-size: 2.6rem;
+  line-height: 1;
+  text-align: center;
+  letter-spacing: 1px;
+  background: linear-gradient(135deg, #ff5757 0%, #ffd166 45%, #4cc9f0 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  filter: drop-shadow(0 0 18px rgba(255,87,87,.35));
+}
+.app-title-edition {
+  font-family: 'Bungee', cursive;
+  font-size: .95rem;
+  letter-spacing: 3px;
+  text-align: center;
+  color: var(--y);
+  margin-top: 2px;
+  opacity: .85;
+}
+
+/* ── HOLD REVEAL ── */
+.reveal-screen-wrap {
+  width: 100%; max-width: 400px;
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+}
+
+/* ── SWIPE REVEAL ── */
+.reveal-wrap {
+  width:100%; max-width:400px;
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:center; text-align:center;
+  min-height:80vh; gap:0;
+}
+.rev-progress { font-size:.72rem; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-bottom:12px; }
+
+/* Carte swipeable */
+.swipe-card {
+  width:260px; height:300px; border-radius:28px;
+  position:relative; overflow:hidden;
+  touch-action:none; user-select:none; -webkit-user-select:none;
+  cursor:grab; margin:0 auto;
+  box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  flex-shrink:0;
+}
+.swipe-card:active { cursor:grabbing; }
+
+/* Face visible par défaut */
+.swipe-front {
+  position:absolute; inset:0; border-radius:28px;
+  background:linear-gradient(160deg,#1e1e35,#2d1b4e);
+  border:2px solid rgba(255,255,255,.1);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition: transform .18s ease;
+}
+.swipe-front-avatar { font-size:4.5rem; margin-bottom:8px; }
+.swipe-front-name { font-family:'Bungee',cursive; font-size:1.3rem; color:var(--y); margin-bottom:14px; }
+.swipe-front-hint { color:var(--muted); font-size:.78rem; }
+.swipe-arrow { font-size:1.3rem; margin-top:10px; animation:arrowBounce .8s ease-in-out infinite; }
+@keyframes arrowBounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+/* Face mot (TIROIR) */
+.swipe-back{
+  position:absolute;
+  left:0; right:0; bottom:0;
+  height:58%;
+  border-radius:24px 24px 28px 28px;
+  background:linear-gradient(135deg,#4361ee,#4cc9f0);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  box-shadow:0 18px 50px rgba(76,201,240,.35);
+  transform: translateY(72%); /* caché par défaut */
+  transition: transform .18s ease, opacity .18s ease;
+  opacity:.98;
+}
+.swipe-back-word { font-family:'Fredoka One',cursive; font-size:2.8rem; color:#fff; padding:0 16px; text-align:center; line-height:1.1; }
+.swipe-back-sub { font-size:.78rem; color:rgba(255,255,255,.7); margin-top:10px; }
+
+/* Hint swipe bas */
+.swipe-down-hint {
+  font-size:.7rem; color:var(--muted); margin-top:10px;
+  opacity:0; transition:opacity .3s;
+}
+.swipe-down-hint.visible { opacity:1; }
+
+/* Bouton suivant */
+.swipe-next-btn-wrap { width:100%; max-width:400px; margin-top:18px; }
+
+/* ── FIRST SPEAKER ── */
+.first-speaker-card {
+  background:linear-gradient(135deg,#ff5757,#ff9f1c);
+  border-radius:28px; padding:32px 24px; text-align:center;
+  width:100%; max-width:340px; margin:16px auto;
+  box-shadow:0 10px 40px rgba(255,87,87,.4);
+  animation:popIn .4s cubic-bezier(.175,.885,.32,1.275);
+}
+@keyframes popIn { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+.fsp-label { font-size:.72rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,.75); margin-bottom:8px; }
+.fsp-avatar { font-size:4rem; margin-bottom:6px; }
+.fsp-name { font-family:'Bungee',cursive; font-size:1.9rem; color:#fff; }
+.fsp-sub { font-size:.82rem; color:rgba(255,255,255,.8); margin-top:6px; }
+
+/* ── BUTTONS ── */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 15px 24px; border-radius: 50px; border: none;
+  font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 1rem;
+  cursor: pointer; width: 100%; max-width: 400px; transition: all .15s; user-select: none;
+}
+.btn:active { transform: scale(.95); }
+.btn-red    { background: linear-gradient(135deg, #ff5757, #ff8f3f); color: #fff; box-shadow: 0 4px 22px rgba(255,87,87,.4); }
+.btn-blue   { background: linear-gradient(135deg, #4361ee, #4cc9f0); color: #fff; box-shadow: 0 4px 22px rgba(76,201,240,.35); }
+.btn-green  { background: linear-gradient(135deg, #06d6a0, #4cc9f0); color: #0d0d1a; box-shadow: 0 4px 22px rgba(6,214,160,.35); }
+.btn-yellow { background: linear-gradient(135deg, #ffd166, #ff9f1c); color: #0d0d1a; box-shadow: 0 4px 22px rgba(255,209,102,.35); }
+.btn-ghost  { background: transparent; border: 2px solid var(--border); color: var(--muted); }
+.btn-ghost:hover { border-color: rgba(255,255,255,.2); color: var(--text); }
+.btn-sm     { padding: 10px 18px; font-size: .88rem; width: auto; }
+.btn:disabled { opacity: .4; cursor: not-allowed; transform: none !important; }
+
+/* ── CARD ── */
+.card { background: var(--card); border-radius: var(--rad); padding: 22px; width: 100%; max-width: 400px; border: 1px solid var(--border); }
+
+/* ── INPUT ── */
+.input-row { display: flex; gap: 10px; margin-bottom: 12px; }
+input[type=text] {
+  flex: 1; background: var(--card2); border: 2px solid var(--border); border-radius: 12px;
+  padding: 13px 16px; color: var(--text); font-family: 'Nunito', sans-serif; font-size: .95rem; outline: none;
+  transition: border-color .2s;
+}
+input[type=text]:focus { border-color: var(--b); }
+input[type=text]::placeholder { color: var(--muted); }
+
+/* ── PLAYER LIST ── */
+.player-list { list-style: none; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 400px; }
+.player-item { display: flex; align-items: center; justify-content: space-between; background: var(--card2); border-radius: 12px; padding: 10px 14px; animation: slideIn .2s ease; }
+@keyframes slideIn { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:translateX(0); } }
+.player-left { display: flex; align-items: center; gap: 10px; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+.player-name { font-weight: 800; font-size: .95rem; }
+.del-btn { background: rgba(255,87,87,.15); border: none; color: var(--r); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: .9rem; display: flex; align-items: center; justify-content: center; transition: background .2s; }
+.del-btn:hover { background: rgba(255,87,87,.3); }
+
+/* ── PACK GRID ── */
+.pack-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; max-width: 400px; }
+.pack-card {
+  background: var(--card2); border-radius: 14px; padding: 16px 12px; text-align: center;
+  cursor: pointer; border: 2px solid transparent; transition: all .2s; user-select: none;
+}
+.pack-card:active { transform: scale(.96); }
+.pack-card.on { border-color: var(--b); background: rgba(76,201,240,.1); }
+.pack-icon { font-size: 2rem; margin-bottom: 6px; }
+.pack-name { font-weight: 800; font-size: .82rem; line-height: 1.2; }
+.pack-count { font-size: .7rem; color: var(--muted); margin-top: 3px; }
+
+/* ── ORDER LIST ── */
+.order-list { list-style: none; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 400px; }
+.order-item { display: flex; align-items: center; gap: 12px; background: var(--card2); border-radius: 14px; padding: 12px 16px; }
+.order-num { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: .85rem; flex-shrink: 0; }
+
+/* ── FLIP CARD ── */
+.flip-wrap { perspective: 1000px; width: 260px; height: 200px; cursor: pointer; margin: 16px auto; }
+.flip-card { width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .65s cubic-bezier(.4,0,.2,1); border-radius: 22px; position: relative; }
+.flip-card.flipped { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.face-back { background: linear-gradient(135deg, #1e1e35, #2a2a45); border: 2px solid rgba(255,255,255,.1); }
+.face-front { background: linear-gradient(135deg, #4361ee, #4cc9f0); box-shadow: 0 10px 40px rgba(76,201,240,.4); transform: rotateY(180deg); }
+.face-back-icon { font-size: 3.5rem; margin-bottom: 8px; }
+.face-back-hint { color: var(--muted); font-size: .85rem; font-weight: 700; }
+.face-player { font-size: .85rem; font-weight: 700; opacity: .8; margin-bottom: 8px; }
+.face-word { font-family: 'Fredoka One', cursive; font-size: 2.2rem; text-align: center; padding: 0 16px; color: #fff; }
+.face-sub { font-size: .75rem; opacity: .7; margin-top: 8px; color: #fff; }
+
+/* ── TIMER ── */
+.timer-ring { position: relative; width: 210px; height: 210px; margin: 16px auto; }
+.timer-ring svg { transform: rotate(-90deg); display: block; }
+.t-bg { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 9; }
+.t-arc { fill: none; stroke: url(#tg); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.timer-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.timer-digits { font-family: 'Fredoka One', cursive; font-size: 4.2rem; background: linear-gradient(135deg, var(--y), var(--r)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; }
+.timer-label { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+/* ── STEPS ── */
+.steps { display: flex; gap: 5px; margin-bottom: 20px; width: 100%; max-width: 400px; }
+.step { height: 4px; border-radius: 2px; flex: 1; background: var(--border); transition: background .3s; }
+.step.active { background: var(--b); }
+
+/* ── ANSWER CARDS ── */
+.ans-card { border-radius: var(--rad); padding: 20px; text-align: center; margin-bottom: 14px; width: 100%; max-width: 400px; }
+.ans-label { font-size: .72rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+.ans-word { font-family: 'Fredoka One', cursive; font-size: 2.8rem; }
+.ans-sub { font-size: .85rem; margin-top: 6px; }
+
+/* ── MISC ── */
+.sp { height: 14px; } .sp2 { height: 24px; } .sp3 { height: 36px; }
+.row { display: flex; gap: 10px; width: 100%; max-width: 400px; }
+.row .btn { flex: 1; }
+.sec-title { font-family: 'Fredoka One', cursive; font-size: 1.5rem; margin-bottom: 4px; align-self: flex-start; max-width: 400px; }
+.sec-sub { color: var(--muted); font-size: .88rem; margin-bottom: 18px; align-self: flex-start; max-width: 400px; }
+.tag { display: inline-block; padding: 3px 10px; border-radius: 50px; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+.sel-count { font-size: .8rem; color: var(--b); font-weight: 800; text-align: right; width: 100%; max-width: 400px; margin-bottom: 8px; min-height: 20px; }
+
+/* ── CONFETTI ── */
+.confetti-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 999; overflow: hidden; }
+.conf { position: absolute; top: -2rem; font-size: 1.6rem; animation: confFall linear forwards; }
+@keyframes confFall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+/* ── SCROLL FIX ── */
+.scroll-inner { width: 100%; display: flex; flex-direction: column; align-items: center; }
+
+/* select all btn */
+.select-all-btn { font-size: .78rem; color: var(--b); background: none; border: none; cursor: pointer; font-family: 'Nunito', sans-serif; font-weight: 800; text-decoration: underline; align-self: flex-start; padding: 0; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<div class="confetti-wrap" id="confettiWrap"></div>
+
+<!-- ══════════════════════════════════
+     SCREEN : HOME
+══════════════════════════════════ -->
+<div class="screen active" id="s-home">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%">
+    <div style="font-size:5rem;margin-bottom:14px;animation:fadeUp .6s ease">🕵️</div>
+    <div class="app-title-main">UNDERCOVER</div>
+    <div class="app-title-edition">— LAAROUSSI EDITION —</div>
+    <div style="color:var(--muted);font-size:.75rem;letter-spacing:2px;text-transform:uppercase;margin-top:8px">Le jeu des imposteurs</div>
+    <div class="sp3"></div>
+    <button class="btn btn-red" onclick="show('s-players')">🎮 Nouvelle partie</button>
+    <div class="sp"></div>
+    <button class="btn btn-ghost" onclick="show('s-rules')">📖 Règles du jeu</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : RULES
+══════════════════════════════════ -->
+<div class="screen" id="s-rules">
+  <div class="scroll-inner">
+    <button class="btn btn-ghost btn-sm" style="align-self:flex-start;margin-bottom:18px" onclick="show('s-home')">← Retour</button>
+    <div class="logo" style="font-size:2rem;text-align:left;align-self:flex-start">📖 Règles</div>
+    <div class="sp2"></div>
+    <div class="card" style="margin-bottom:12px">
+      <b>👥 1. Les joueurs</b>
+      <p style="color:var(--muted);margin-top:6px;line-height:1.6">Entrez vos prénoms. L'ordre de passage est tiré au sort automatiquement.</p>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <b>🃏 2. Les cartes secrètes</b>
+      <p style="color:var(--muted);margin-top:6px;line-height:1.6">Chacun voit son mot en secret. <b style="color:var(--text)">Tout le monde a le même mot</b>, sauf <b style="color:var(--r)">un imposteur</b> qui reçoit un mot similaire mais différent.</p>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <b>🤫 3. Personne ne sait</b>
+      <p style="color:var(--muted);margin-top:6px;line-height:1.6">Ni les civils ni l'imposteur ne savent qui est qui. L'imposteur lui-même ignore son rôle !</p>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <b>💬 4. Discussion (10 min)</b>
+      <p style="color:var(--muted);margin-top:6px;line-height:1.6">Discutez, posez des questions, essayez de repérer qui parle différemment. Le chrono tourne !</p>
+    </div>
+    <div class="card">
+      <b>🗳️ 5. Vote final</b>
+      <p style="color:var(--muted);margin-top:6px;line-height:1.6">Votez à main levée. Qui est l'imposteur ? Révélez les mots pour savoir !</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : PLAYERS
+══════════════════════════════════ -->
+<div class="screen" id="s-players">
+  <div class="scroll-inner">
+    <div class="steps" id="stepsPlayers">
+      <div class="step active"></div><div class="step"></div><div class="step"></div>
+    </div>
+    <div class="sec-title">👥 Les joueurs</div>
+    <div class="sec-sub">Minimum 3 joueurs · Maximum 12</div>
+    <div class="input-row" style="width:100%;max-width:400px">
+      <input type="text" id="nameInput" placeholder="Prénom du joueur..." maxlength="18">
+      <button class="btn btn-blue btn-sm" onclick="addPlayer()">Ajouter</button>
+    </div>
+    <ul class="player-list" id="playerList"></ul>
+    <div class="sp3"></div>
+    <button class="btn btn-red" id="btnNext1" onclick="show('s-packs')" disabled>Choisir les thèmes →</button>
+    <div class="sp"></div>
+    <button class="btn btn-ghost" onclick="show('s-home')">← Accueil</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : PACKS
+══════════════════════════════════ -->
+<div class="screen" id="s-packs">
+  <div class="scroll-inner">
+    <div class="steps">
+      <div class="step active"></div><div class="step active"></div><div class="step"></div>
+    </div>
+    <div class="sec-title">🎴 Thèmes</div>
+    <div class="sec-sub">Choisis un ou plusieurs thèmes</div>
+    <button class="select-all-btn" onclick="selectAllPacks()">Tout sélectionner / désélectionner</button>
+    <div class="sel-count" id="selCount"></div>
+    <div class="pack-grid" id="packGrid"></div>
+    <div class="sp3"></div>
+    <button class="btn btn-red" id="btnStart" onclick="startGame()" disabled>🎲 Lancer la partie !</button>
+    <div class="sp"></div>
+    <button class="btn btn-ghost" onclick="show('s-players')">← Retour</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : ORDER
+══════════════════════════════════ -->
+<div class="screen" id="s-order">
+  <div class="scroll-inner">
+    <div style="font-size:3rem;margin-bottom:8px">🎲</div>
+    <div class="logo" style="font-size:2rem">Ordre de passage</div>
+    <div class="sec-sub" style="text-align:center;align-self:center">Tiré au sort !</div>
+    <ul class="order-list" id="orderList"></ul>
+    <div class="sp3"></div>
+    <button class="btn btn-red" onclick="startReveal()">▶️ Distribuer les cartes</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : REVEAL
+══════════════════════════════════ -->
+<div class="screen" id="s-reveal">
+  <div class="reveal-wrap">
+    <div class="rev-progress" id="revProgress"></div>
+
+    <!-- Carte swipeable -->
+    <div class="swipe-card" id="swipeCard">
+      <!-- Face cachée (avatar + nom) -->
+      <div class="swipe-front" id="swipeFront">
+        <div class="swipe-front-avatar" id="swipeAvatar"></div>
+        <div class="swipe-front-name" id="swipeName"></div>
+        <div class="swipe-front-hint">Swipe vers le haut 👆</div>
+        <div class="swipe-arrow">↑</div>
+      </div>
+      <!-- Face révélée (mot) -->
+      <div class="swipe-back" id="swipeBack">
+        <div class="swipe-back-word" id="swipeWord"></div>
+        <div class="swipe-back-sub">📌 Mémorise bien !</div>
+      </div>
+    </div>
+
+    <div class="swipe-down-hint" id="swipeDownHint">↓ Swipe vers le bas pour cacher</div>
+
+    <div class="swipe-next-btn-wrap">
+      <button class="btn btn-green" id="btnNext" onclick="nextReveal()" disabled>
+        Joueur suivant →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : FIRST SPEAKER
+══════════════════════════════════ -->
+<div class="screen" id="s-firstspeaker">
+  <div class="scroll-inner" style="text-align:center;justify-content:center;min-height:80vh;display:flex;flex-direction:column;align-items:center">
+    <div style="font-size:.8rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">Tous les mots ont été distribués !</div>
+    <div style="font-family:'Fredoka One',cursive;font-size:1.8rem;margin-bottom:4px">Qui commence ? 🎲</div>
+    <div style="color:var(--muted);font-size:.85rem;margin-bottom:20px">Tirage au sort…</div>
+    <div class="first-speaker-card">
+      <div class="fsp-label">🎤 Commence à parler</div>
+      <div class="fsp-avatar" id="fspAvatar"></div>
+      <div class="fsp-name" id="fspName"></div>
+      <div class="fsp-sub">Décris ton mot sans le dire !</div>
+    </div>
+    <div class="sp2"></div>
+    <button class="btn btn-red" onclick="startTimerScreen()">⏱ Lancer le chrono !</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : TIMER
+══════════════════════════════════ -->
+<div class="screen" id="s-timer">
+  <div class="scroll-inner" style="text-align:center">
+    <div class="logo" style="font-size:2rem">💬 Discussion</div>
+    <div style="color:var(--muted);font-size:.9rem;margin-bottom:4px">Trouvez l'imposteur parmi vous !</div>
+
+    <div class="timer-ring">
+      <svg width="210" height="210" viewBox="0 0 210 210">
+        <defs>
+          <linearGradient id="tg" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ff5757"/>
+            <stop offset="100%" stop-color="#ffd166"/>
+          </linearGradient>
+        </defs>
+        <circle class="t-bg" cx="105" cy="105" r="92"/>
+        <circle class="t-arc" id="tArc" cx="105" cy="105" r="92"/>
+      </svg>
+      <div class="timer-inner">
+        <div class="timer-digits" id="tDisplay">10:00</div>
+        <div class="timer-label" id="tLabel">En cours…</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn btn-ghost" id="btnPause" onclick="togglePause()">⏸ Pause</button>
+      <button class="btn btn-yellow" onclick="endTimer()">⏹ Terminer</button>
+    </div>
+    <div class="sp2"></div>
+    <div class="card" style="text-align:left">
+      <b style="font-size:.9rem">🕵️ Rappel</b>
+      <p style="color:var(--muted);font-size:.85rem;line-height:1.6;margin-top:6px">Discutez et posez-vous des questions. Personne ne sait qui est l'imposteur. À la fin, votez !</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : ANSWER
+══════════════════════════════════ -->
+<div class="screen" id="s-answer">
+  <div class="scroll-inner" style="text-align:center">
+    <div style="font-size:4rem;margin-bottom:10px">🎭</div>
+    <div class="logo" style="font-size:2rem">Révélation !</div>
+    <div style="color:var(--muted);font-size:.9rem;margin-bottom:22px">Voici les mots secrets…</div>
+
+    <div class="ans-card" style="background:rgba(6,214,160,.1);border:2px solid rgba(6,214,160,.3)">
+      <div class="ans-label" style="color:var(--g)">🙂 Mot des civils</div>
+      <div class="ans-word" id="ansCivil"></div>
+    </div>
+
+    <div class="ans-card" style="background:rgba(255,87,87,.1);border:2px solid rgba(255,87,87,.3)">
+      <div class="ans-label" style="color:var(--r)">🕵️ Mot de l'imposteur</div>
+      <div class="ans-word" id="ansImpostor"></div>
+      <div class="ans-sub" style="color:var(--muted)">Reçu par <b id="ansName" style="color:var(--r)"></b></div>
+    </div>
+
+    <div class="sp"></div>
+    <button class="btn btn-red" onclick="show('s-home')">🏠 Menu principal</button>
+    <div class="sp"></div>
+    <button class="btn btn-blue" onclick="replay()">🔄 Rejouer (mêmes joueurs)</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// WORD PACKS — 15 thèmes, ~25 paires chacun
+// ═══════════════════════════════════════════════
+const PACKS = {
+  quotidien: { name:"Objets du quotidien", icon:"🏠", pairs:[
+    ["Chaise","Tabouret"],["Canapé","Fauteuil"],["Coussin","Oreiller"],
+    ["Assiette","Bol"],["Verre","Tasse"],["Fourchette","Cuillère"],
+    ["Stylo","Crayon"],["Cahier","Carnet"],["Livre","Magazine"],
+    ["Savon","Shampoing"],["Brosse à dents","Brosse à cheveux"],["Miroir","Vitre"],
+    ["Rideau","Store"],["Lampe","Ampoule"],["Bougie","Lampe de chevet"],
+    ["Clé","Badge d'accès"],["Montre","Bracelet connecté"],["Sac","Sacoche"],
+    ["Bouteille","Gourde"],["Casque audio","Écouteurs"],["Tapis","Moquette"],
+    ["Poubelle","Bac de recyclage"],["Agenda","Calendrier"],["Porte-monnaie","Portefeuille"],
+    ["Parapluie","Imperméable"],["Lundi","Dimanche"],["Jour","Nuit"],
+    ["Été","Hiver"],["Pluie","Neige"],["BMW","Mercedes"],
+    ["Audi","Tesla"],["Toyota","Honda"]
+  ]},
+  tech: { name:"Technologie", icon:"📱", pairs:[
+    ["iPhone","Samsung Galaxy"],["iPad","Tablette Android"],["MacBook","PC portable"],
+    ["AirPods","Écouteurs Sony"],["Apple Watch","Galaxy Watch"],["Instagram","TikTok"],
+    ["WhatsApp","Telegram"],["Snapchat","BeReal"],["YouTube","Twitch"],
+    ["Netflix","Disney+"],["Spotify","Deezer"],["Google","Bing"],
+    ["Chrome","Firefox"],["iCloud","Google Drive"],["Wifi","4G/5G"],
+    ["Bluetooth","NFC"],["USB-C","Lightning"],["Notification","Alerte"],
+    ["Appli","Extension"],["Mot de passe","Code PIN"],["Selfie","Photo portrait"],
+    ["Story","Reel"],["Like","Reaction"],["Abonnement","Achat unique"],
+    ["Dark mode","Mode clair"],["Netflix","YouTube"],["PlayStation","Xbox"],
+    ["iPhone","Samsung"],["Uber","Bolt"],["Spotify","Apple Music"],
+    ["ChatGPT","Gemini"],["Discord","Skype"],["Snapchat","Instagram"],
+    ["Fortnite","Minecraft"],["Roblox","Minecraft"],["Among Us","Fall Guys"],
+    ["PS5","Nintendo Switch"],["Steam","Epic Games"],["Android","iOS"],
+    ["Windows","MacOS"],["Safari","Chrome"],["Amazon","AliExpress"],
+    ["Temu","Shein"],["PayPal","Stripe"],["Visa","Mastercard"],
+    ["Uber Eats","Deliveroo"],["Airbnb","Booking"],["Tripadvisor","Google Maps"],
+    ["Waze","Google Maps"],["TikTok","YouTube Shorts"],["Reels","TikTok"],
+    ["Reddit","Twitter"],["Twitter","Threads"],["Telegram","Signal"],
+    ["Messenger","WhatsApp"],["WeChat","WhatsApp"],["LinkedIn","Indeed"],
+    ["Pinterest","Instagram"],["Twitch","Kick"],["iPhone 15","iPhone 16"],
+    ["Samsung S24","Samsung S25"],["AirPods Pro","AirPods Max"],["Galaxy Buds","Pixel Buds"],
+    ["MacBook Pro","MacBook Air"],["iPad Pro","iPad Air"],["Apple TV","Chromecast"],
+    ["Alexa","Google Home"],["Xbox Series X","PS5"],["Nintendo Switch","Steam Deck"],
+    ["Starlink","Orange fibre"],["Tesla","Rivian"],["GPT-4","GPT-4o"],
+    ["Claude","Mistral"],["Gemini","Copilot"],["Sora","Runway"],
+    ["Midjourney","DALL-E"],["Stable Diffusion","Firefly"],["Meta Quest","Apple Vision Pro"],
+    ["Threads","Twitter/X"],["Mastodon","Bluesky"],["iMessage","WhatsApp"],
+    ["Shazam","SoundHound"],["Duolingo","Babbel"],["Strava","Nike Run Club"],
+    ["Notion","Obsidian"],["Figma","Canva"],["YouTube Gaming","Facebook Gaming"],
+    ["Roblox","Fortnite"],["Minecraft","Terraria"],["GTA 6","Red Dead Redemption 3"],
+    ["Elden Ring","Dark Souls"],["COD","Battlefield"],["FIFA","eFootball"],
+    ["Among Us","Goose Goose Duck"],["Fall Guys","Gang Beasts"]
+  ]},
+  nourriture: { name:"Nourriture", icon:"🍔", pairs:[
+    ["Fraise","Cerise"],["Citron","Citron vert"],["Orange","Mandarine"],
+    ["Pomme","Poire"],["Raisin","Groseille"],["Mangue","Papaye"],
+    ["Pizza","Quiche"],["Hamburger","Sandwich club"],["Hot dog","Merguez"],
+    ["Sushi","Maki"],["Frite","Chips"],["Nugget","Croquette"],
+    ["Croissant","Pain au chocolat"],["Baguette","Ficelle"],["Brioche","Pain de mie"],
+    ["Cappuccino","Latte"],["Coca","Pepsi"],["Jus d'orange","Jus de pomme"],
+    ["Glace","Sorbet"],["Macaron","Éclair"],["Crêpe","Pancake"],
+    ["Poulet rôti","Poulet frit"],["Steak","Côtelette"],["Saumon","Truite"],
+    ["Lasagnes","Gratin de pâtes"],["Café","Thé"],["Pizza","Burger"],
+    ["Ketchup","Mayonnaise"],["Nutella","Beurre de cacahuète"],["Coca-Cola","Pepsi"],
+    ["Banane","Mangue"],["Fromage","Beurre"],["Pain","Baguette"],
+    ["KFC","McDonald's"],["Burger King","McDonald's"],["Subway","Taco Bell"],
+    ["Red Bull","Monster"],["Sprite","Fanta"],["Hot-dog","Sandwich"],
+    ["Milkshake","Smoothie"],["Pancakes","Gaufres"],["Sushi","Ramen"],
+    ["Pad Thai","Nouilles sautées"],["Tacos","Burritos"],["Kebab","Shawarma"],
+    ["Couscous","Tajine"],["Paella","Risotto"],["Lasagnes","Cannelloni"],
+    ["Carbonara","Bolognaise"],["Pho","Ramen"],["Dim sum","Gyoza"],
+    ["Nutella","Pindakaas"],["Oreo","Chips Ahoy"],["Haribo","Tagada"],
+    ["M&Ms","Skittles"],["Twix","Kit Kat"],["Snickers","Mars"],
+    ["Lay's","Pringles"],["Doritos","Tortillas"],["Mc Flurry","Sundae"],
+    ["Big Mac","Whopper"],["McNuggets","Chicken wings"],["Expresso","Café allongé"],
+    ["Thé vert","Thé noir"],["Chocolat noir","Chocolat au lait"],["Fraise","Framboise"],
+    ["Cerise","Griottes"],["Pastèque","Melon"],["Abricot","Pêche"],
+    ["Clémentine","Tangerine"],["Baguette","Ciabatta"],["Brioche","Challah"],
+    ["Feta","Mozzarella"],["Parmesan","Grana Padano"],["Saumon fumé","Truite fumée"],
+    ["Crevette","Gambas"],["Poulet grillé","Poulet rôti"],["Merguez","Chipolata"],
+    ["Kebab","Döner"],["Falafel","Kefta"],["Wok","Poêlée"],
+    ["Fondue","Raclette"],["Crème brûlée","Panna cotta"],["Tiramisu","Mousse au chocolat"],
+    ["Churros","Beignet"]
+  ]},
+  animaux: { name:"Animaux", icon:"🦁", pairs:[
+    ["Chien","Loup"],["Chat","Lynx"],["Lion","Tigre"],
+    ["Léopard","Guépard"],["Dauphin","Orque"],["Requin","Raie"],
+    ["Aigle","Faucon"],["Hibou","Chouette"],["Cheval","Âne"],
+    ["Lapin","Lièvre"],["Hamster","Cobaye"],["Grenouille","Crapaud"],
+    ["Crocodile","Alligator"],["Cobra","Mamba"],["Éléphant","Mammouth"],
+    ["Rhinocéros","Hippopotame"],["Girafe","Okapi"],["Gorille","Chimpanzé"],
+    ["Pingouin","Manchot"],["Phoque","Otarie"],["Mouton","Chèvre"],
+    ["Cochon","Sanglier"],["Renard","Coyote"],["Papillon","Mite"],
+    ["Abeille","Guêpe"],["Chat","Chien"],["Souris","Hamster"],
+    ["Cobra","Python"],["Requin","Dauphin"],["Panda","Koala"],
+    ["Girafe","Zèbre"],["Loup","Renard"],["Ours","Panda"],
+    ["Perroquet","Perruche"],["Tortue","Lézard"],["Vache","Taureau"],
+    ["Pieuvre","Calmar"],["Crabe","Homard"],["Moustique","Mouche"],
+    ["Colombe","Pigeon"],["Flamant rose","Autruche"],["Baleine","Dauphin"],
+    ["Gorille","Orang-outan"],["Zèbre","Cheval"],["Chameau","Dromadaire"],
+    ["Bison","Buffle"],["Iguane","Caméléon"],["Scorpion","Araignée"],
+    ["Cygne","Canard"],["Aigle","Vautour"],["Sardine","Anchois"]
+  ]},
+  geo: { name:"Géographie", icon:"🌍", pairs:[
+    ["France","Belgique"],["Maroc","Algérie"],["Espagne","Portugal"],
+    ["Italie","Grèce"],["Chine","Japon"],["Inde","Pakistan"],
+    ["Brésil","Argentine"],["Canada","États-Unis"],["Palestine","Israël"],
+    ["Arabie Saoudite","Émirats Arabes Unis"],["Turquie","Iran"],["Paris","Lyon"],
+    ["Casablanca","Marrakech"],["Dubai","Abu Dhabi"],["New York","Los Angeles"],
+    ["Tokyo","Séoul"],["Londres","Manchester"],["Sahara","Désert du Gobi"],
+    ["Amazonie","Forêt du Congo"],["Alpes","Pyrénées"],["Nil","Congo"],
+    ["Amazone","Yangtsé"],["Everest","K2"],["Mer Méditerranée","Mer Rouge"],
+    ["Océan Atlantique","Océan Pacifique"],["Mer","Océan"],["Montagne","Volcan"],
+    ["Paris","Londres"],["Madrid","Barcelone"],["Rome","Milan"],
+    ["Tokyo","Osaka"],["Séoul","Busan"],["Casablanca","Rabat"],
+    ["Marrakech","Agadir"],["Le Caire","Alexandrie"],["Maroc","Tunisie"],
+    ["Algérie","Libye"],["Égypte","Soudan"],["Sénégal","Côte d'Ivoire"],
+    ["Ghana","Nigeria"],["Arabie Saoudite","Qatar"],["Iran","Pakistan"],
+    ["Turquie","Grèce"],["Pologne","Ukraine"],["Suède","Norvège"],
+    ["Danemark","Finlande"],["Australie","Nouvelle-Zélande"],["Thaïlande","Vietnam"],
+    ["Mexique","Colombie"],["Pérou","Chili"],["Mecca","Médine"],
+    ["Jérusalem","Bethléem"],["Sahara","Namib"],["Amazonie","Bornéo"],
+    ["Éverest","K2"],["Mont Blanc","Cervin"],["Nil","Amazone"],
+    ["Yangtsé","Gange"],["Méditerranée","Mer des Caraïbes"],["Mer Rouge","Mer Noire"],
+    ["Détroit de Gibraltar","Détroit de Malacca"],["Canal de Suez","Canal de Panama"],["Fès","Tétouan"],
+    ["Tanger","Essaouira"],["Dubaï","Doha"],["Riyad","Koweït City"],
+    ["Lagos","Nairobi"],["Dakar","Abidjan"],["São Paulo","Buenos Aires"],
+    ["Lima","Bogotá"],["Bangkok","Hô-Chi-Minh-Ville"],["Singapour","Hong Kong"]
+  ]},
+  sport: { name:"Sport", icon:"⚽", pairs:[
+    ["Football","Rugby"],["Tennis","Badminton"],["Natation","Water-polo"],
+    ["Boxe anglaise","Boxe thaï"],["Judo","Karaté"],["Basket","Handball"],
+    ["Ski alpin","Ski de fond"],["Snowboard","Surf des neiges"],["Cyclisme sur route","Cyclisme sur piste"],
+    ["Sprint 100m","Sprint 200m"],["Marathon","Semi-marathon"],["Triathlon","Duathlon"],
+    ["Arbitre","Juge de ligne"],["Entraîneur","Préparateur physique"],["Stade","Arena"],
+    ["Terrain","Court"],["But","Panier"],["Penalty","Coup franc"],
+    ["Carton rouge","Carton jaune"],["Transfert","Prêt de joueur"],["Maillot domicile","Maillot extérieur"],
+    ["Crampons","Chaussures de running"],["Médaille d'or","Médaille d'argent"],["Finale","Demi-finale"],
+    ["Supporter","Ultras"],["Messi","Ronaldo"],["Mbappé","Haaland"],
+    ["Messi","Neymar"],["Ronaldo","Benzema"],["LeBron","Jordan"],
+    ["Federer","Nadal"],["Djokovic","Nadal"],["Tyson","Ali"],
+    ["Mbappé","Vinicius"],["Haaland","Lewandowski"],["Kylian Mbappé","Ousmane Dembélé"],
+    ["Karim Benzema","Robert Lewandowski"],["PSG","Real Madrid"],["Manchester City","Barcelona"],
+    ["Bayern Munich","Juventus"],["Liverpool","Arsenal"],["Mbappé","Vinicius Jr"],
+    ["Neymar","Dybala"],["Salah","Mané"],["Alcaraz","Sinner"],
+    ["Medvedev","Zverev"],["Hamilton","Verstappen"],["Leclerc","Norris"],
+    ["LeBron James","Kevin Durant"],["Steph Curry","Luka Doncic"],["Giannis","Embiid"],
+    ["Wembanyama","Zion Williamson"],["Tyson Fury","Anthony Joshua"],["Canelo","GGG"],
+    ["Simone Biles","Rebeca Andrade"],["Mondo Duplantis","Sydney McLaughlin"],["Usain Bolt","Carl Lewis"],
+    ["Michael Phelps","Caeleb Dressel"],["Mike Tyson","Muhammad Ali"],["Oscar De La Hoya","Floyd Mayweather"],
+    ["Roger Federer","Pete Sampras"],["Serena Williams","Venus Williams"],["Tiger Woods","Rory McIlroy"],
+    ["Jordan Spieth","Jon Rahm"],["Tom Brady","Patrick Mahomes"],["Aaron Rodgers","Josh Allen"],
+    ["Valentino Rossi","Marc Marquez"],["Jorge Lorenzo","Dani Pedrosa"],["Ayrton Senna","Michael Schumacher"],
+    ["Niki Lauda","Alain Prost"],["Usyk","Fury"],["Joshua","Wilder"]
+  ]},
+  cinema: { name:"Cinéma & Séries", icon:"🎬", pairs:[
+    ["Marvel","DC Comics"],["Star Wars","Star Trek"],["Batman","Superman"],
+    ["Harry Potter","Narnia"],["Game of Thrones","The Witcher"],["Breaking Bad","Better Call Saul"],
+    ["Stranger Things","Dark"],["Netflix","HBO Max"],["Cinéma","Salle IMAX"],
+    ["Streaming","VOD"],["Série","Mini-série"],["Saison","Arc narratif"],
+    ["Épisode","Chapitre"],["Acteur principal","Second rôle"],["Réalisateur","Producteur"],
+    ["Scénario","Script"],["Tournage","Plateau"],["Montage","Post-production"],
+    ["Effets spéciaux","CGI"],["Doublage","Sous-titres"],["Oscar","César"],
+    ["Bande-annonce","Teaser"],["Blockbuster","Film indépendant"],["Préquelle","Spin-off"],
+    ["Twist","Cliffhanger"],["Naruto","Sasuke"],["Goku","Vegeta"],
+    ["Homer Simpson","Bart Simpson"],["Tom","Jerry"],["Scooby-Doo","Shaggy"],
+    ["Mario","Luigi"],["SpongeBob","Patrick"],["Elsa","Anna"],
+    ["Iron Man","Captain America"],["Shrek","Hulk"],["Godzilla","King Kong"],
+    ["Barbie","Bratz"],["Pokemon","Digimon"],["Yu-Gi-Oh","Pokemon"],
+    ["Dragon Ball","Naruto"],["Spiderman","Batman"],["Batman","Joker"],
+    ["Thor","Hulk"],["Deadpool","Wolverine"],["Flash","Quicksilver"],
+    ["Aquaman","Namor"],["Doctor Strange","Scarlet Witch"],["Black Panther","Blade"],
+    ["Ant-Man","The Wasp"],["Star-Lord","Rocket"],["Harry Potter","Hermione"],
+    ["Harry Potter","Draco"],["Gandalf","Dumbledore"],["Frodo","Bilbo"],
+    ["Legolas","Aragorn"],["Geralt","Jon Snow"],["Daenerys","Cersei"],
+    ["Jon Snow","Robb Stark"],["Yoda","Obi-Wan"],["Luke Skywalker","Anakin Skywalker"],
+    ["Spider-Man","Batman"],["Thor","Captain America"],["Black Widow","Wonder Woman"],
+    ["Wolverine","Hulk"],["Thanos","Darth Vader"],["Joker","Magneto"],
+    ["Loki","Mysterio"],["Venom","Carnage"],["Hermione","Katniss Everdeen"],
+    ["Jack Sparrow","Barbossa"],["Aragorn","Boromir"],["Walter White","Tony Soprano"],
+    ["Dexter","Hannibal Lecter"],["Don Draper","Frank Underwood"],["Michael Scott","David Brent"],
+    ["Ross","Chandler"],["Joey","Phoebe"],["Sheldon","Leonard"],
+    ["Penny","Bernadette"],["Game of Thrones","House of the Dragon"],["The Last of Us","Fallout la série"],
+    ["Stranger Things","The OA"],["Dark","1899"],["Peaky Blinders","Narcos"],
+    ["The Wire","The Shield"],["The Boys","Invincible"],["Gen V","Doom Patrol"],
+    ["Euphoria","Skins"],["13 Reasons Why","Elite"],["Squid Game","Alice in Borderland"],
+    ["Money Heist","Prison Break"],["Cobra Kai","Karate Kid"],["Rocky","Creed"],
+    ["Avatar","Dune"],["Interstellar","Inception"],["Titanic","Pearl Harbor"],
+    ["Gladiator","Troy"],["The Dark Knight","Batman Begins"],["Man of Steel","Batman v Superman"],
+    ["Avengers Endgame","Infinity War"],["Civil War","Age of Ultron"]
+  ]},
+  musique: { name:"Musique", icon:"🎵", pairs:[
+    ["Guitare acoustique","Guitare électrique"],["Piano","Clavier électronique"],["Violon","Alto"],
+    ["Trompette","Trombone"],["Batterie","Percussions"],["Rap","Trap"],
+    ["R&B","Soul"],["Rock","Metal"],["Jazz","Blues"],
+    ["Pop","Dance pop"],["Électro","House"],["Reggae","Dancehall"],
+    ["DJ","Beatmaker"],["Chanteur","Rappeur"],["Concert","Festival"],
+    ["Album studio","Album live"],["Single","EP"],["Clip","Court-métrage musical"],
+    ["Refrain","Pont musical"],["Couplet","Intro"],["Featuring","Collaboration"],
+    ["Streaming musical","CD"],["Autotune","Vocodeur"],["Sample","Interpolation"],
+    ["Remix","Cover"],["Beyoncé","Rihanna"],["Taylor Swift","Billie Eilish"],
+    ["Ariana Grande","Dua Lipa"],["Nicki Minaj","Cardi B"],["Drake","Travis Scott"],
+    ["Kanye West","Lil Wayne"],["Eminem","Jay-Z"],["Kendrick Lamar","J. Cole"],
+    ["Post Malone","The Weeknd"],["Bruno Mars","Charlie Puth"],["Ed Sheeran","Sam Smith"],
+    ["Adele","Amy Winehouse"],["Harry Styles","Zayn"],["Shawn Mendes","Niall Horan"],
+    ["BTS","Blackpink"],["Stray Kids","ATEEZ"],["Central Cee","Dave"],
+    ["Headie One","Unknown T"],["Ninho","Niska"],["Booba","Kaaris"],
+    ["SCH","Damso"],["Freeze Corleone","PLK"],["Jul","Alonzo"],
+    ["Soolking","Rim'K"],["PNL","Nekfeu"],["Orelsan","Stromae"],
+    ["Metallica","AC/DC"],["Nirvana","Pearl Jam"],["Red Hot Chili Peppers","Foo Fighters"],
+    ["Michael Jackson","Prince"],["Madonna","Whitney Houston"],["Coldplay","U2"],
+    ["Radiohead","Muse"],["Daft Punk","Chemical Brothers"],["Justice","Gesaffelstein"],
+    ["David Guetta","Martin Garrix"],["Calvin Harris","Avicii"]
+  ]},
+  mode: { name:"Mode & Beauté", icon:"👗", pairs:[
+    ["Louis Vuitton","Gucci"],["Chanel","Dior"],["Balenciaga","Off-White"],
+    ["Nike","Adidas"],["Jordan","New Balance"],["Rolex","Omega"],
+    ["Sac à main","Pochette clutch"],["Manteau","Trench-coat"],["Baskets","Tennis"],
+    ["Talons aiguilles","Compensées"],["Rouge à lèvres","Gloss"],["Fond de teint","BB Crème"],
+    ["Mascara","Eyeliner"],["Parfum","Eau de toilette"],["Bague","Alliance"],
+    ["Collier","Pendentif"],["Boucles d'oreilles","Créoles"],["Jean slim","Jean droit"],
+    ["Robe de soirée","Robe midi"],["Pull en laine","Sweat à capuche"],["Chemise Oxford","Chemise en lin"],
+    ["Luxe","Haute couture"],["Fast fashion","Slow fashion"],["Collection capsule","Édition limitée"],
+    ["Défilé","Lookbook"],["Nike","Puma"],["Adidas","Reebok"],
+    ["Zara","H&M"],["Gucci","Prada"],["Ray-Ban","Oakley"],
+    ["Crocs","Birkenstock"],["Levi's","Diesel"],["North Face","Patagonia"],
+    ["Jordan","Yeezy"],["Ferrari","Lamborghini"],["Bugatti","Pagani"],
+    ["Rolls Royce","Bentley"],["Supreme","Palace"],["Off-White","Fear of God"],
+    ["Stone Island","CP Company"],["Moncler","Canada Goose"],["Stüssy","Carhartt"],
+    ["Dickies","Wrangler"],["New Era","Mitchell & Ness"],["Snapback","Fitted cap"],
+    ["Vans","Converse"],["Timberland","Dr. Martens"],["Ugg","Moon Boot"],
+    ["Salomon","Merrell"],["Swatch","Casio"],["G-Shock","Seiko"],
+    ["Chloé","Isabel Marant"],["Jacquemus","Ami Paris"],["A.P.C.","Sandro"],
+    ["Maje","Ba&sh"],["Zara","Uniqlo"],["Cos","& Other Stories"],
+    ["Shein","Boohoo"],["ASOS","Zalando"],["Benefit","Urban Decay"],
+    ["NYX","e.l.f."],["Charlotte Tilbury","Pat McGrath"],["Fenty Beauty","Rare Beauty"],
+    ["L'Oréal","Maybelline"],["Lancôme","Yves Saint Laurent Beauty"],["Dyson","GHD"],
+    ["Babyliss","Remington"],["Perfecto","Bomber"],["Parka","Doudoune"],
+    ["Beret","Casquette"],["Bob","Bonnet"]
+  ]},
+  histoire: { name:"Histoire", icon:"🏛️", pairs:[
+    ["Napoléon Bonaparte","Jules César"],["Cléopâtre","Néfertiti"],["Alexandre le Grand","Gengis Khan"],
+    ["Louis XIV","Louis XVI"],["Hitler","Mussolini"],["Lénine","Staline"],
+    ["Churchill","De Gaulle"],["Empire romain","Empire byzantin"],["Empire ottoman","Empire perse"],
+    ["Révolution française","Révolution américaine"],["1ère Guerre mondiale","2ème Guerre mondiale"],["Bombe atomique","Bombe à hydrogène"],
+    ["D-Day","Bataille de Stalingrad"],["Résistance française","Résistance polonaise"],["Pharaon","Roi mésopotamien"],
+    ["Gladiateur","Légionnaire romain"],["Viking","Normand"],["Chevalier","Samouraï"],
+    ["Pyramide de Gizeh","Pyramide maya"],["Colisée","Parthénon"],["Traité de Versailles","Traité de Westphalie"],
+    ["Esclavage","Servage"],["Colonisation","Impérialisme"],["Aristocratie","Monarchie"],
+    ["Révolution","Coup d'État"],["Alexandre le Grand","Napoléon Bonaparte"],["Cléopâtre","Nefertiti"],
+    ["Ramses II","Toutankhamon"],["Jules César","Marc Antoine"],["Spartacus","Vercingétorix"],
+    ["Attila","Gengis Khan"],["Tamerlan","Saladin"],["Charlemagne","Guillaume le Conquérant"],
+    ["Jeanne d'Arc","Charles Martel"],["Christophe Colomb","Vasco de Gama"],["Hernán Cortés","Francisco Pizarro"],
+    ["Louis XIV","Louis XV"],["Marie-Antoinette","Marie Tudor"],["Robespierre","Danton"],
+    ["Napoléon III","Bismarck"],["Karl Marx","Friedrich Engels"],["Lénine","Trotski"],
+    ["Franco","Salazar"],["Stalin","Mao Zedong"],["Pol Pot","Kim Il-sung"],
+    ["Roosevelt","Eisenhower"],["Martin Luther King","Malcolm X"],["Nelson Mandela","Desmond Tutu"],
+    ["Che Guevara","Fidel Castro"],["Ho Chi Minh","Mao Zedong"],["Copernic","Galilée"],
+    ["Newton","Einstein"],["Marie Curie","Rosalind Franklin"],["Darwin","Lamarck"]
+  ]},
+  science: { name:"Science", icon:"🔬", pairs:[
+    ["ADN","ARN"],["Cellule","Bactérie"],["Virus","Prion"],
+    ["Atome","Ion"],["Molécule","Composé chimique"],["Proton","Neutron"],
+    ["Trou noir","Étoile à neutrons"],["Nébuleuse","Galaxie"],["Planète","Exoplanète"],
+    ["Gravité","Force électromagnétique"],["Énergie cinétique","Énergie potentielle"],["Relativité restreinte","Relativité générale"],
+    ["Mécanique quantique","Physique classique"],["Intelligence artificielle","Machine learning"],["Robot","Androïde"],
+    ["Énergie solaire","Énergie éolienne"],["Fusion nucléaire","Fission nucléaire"],["Vaccin ARNm","Vaccin à vecteur viral"],
+    ["IRM","Scanner"],["Microscope électronique","Microscope optique"],["Télescope spatial","Télescope terrestre"],
+    ["Tsunami","Raz-de-marée"],["Tremblement de terre","Séisme"],["Théorie","Loi scientifique"],
+    ["Hypothèse","Postulat"],["Einstein","Hawking"],["Newton","Leibniz"],
+    ["Tesla","Edison"],["Curie","Bohr"],["Cellule","Neurone"],
+    ["Atome","Molécule"],["Proton","Électron"],["Trou noir","Étoile de neutrons"],
+    ["Supernova","Nova"],["Milky Way","Andromède"],["Jupiter","Saturne"],
+    ["Lune","Phobos"],["Mars","Vénus"],["Vaccin","Antibiotique"],
+    ["Aspirine","Ibuprofène"],["Échographie","Radiographie"],["ChatGPT","Gemini"],
+    ["GPT-4o","Claude 3"],["Robot Boston Dynamics","Tesla Bot"],["Hydrogène vert","Hydrogène gris"],
+    ["Internet quantique","Ordinateur quantique"],["CRISPR","ARNm"]
+  ]},
+  gastronomie: { name:"Gastronomie", icon:"🍷", pairs:[
+    ["Champagne","Crémant"],["Bordeaux","Bourgogne"],["Rosé de Provence","Rosé d'Anjou"],
+    ["Whisky écossais","Whisky irlandais"],["Cognac","Armagnac"],["Rhum vieux","Rhum blanc"],
+    ["Foie gras de canard","Foie gras d'oie"],["Truffe noire","Truffe blanche"],["Caviar Beluga","Caviar Osciètre"],
+    ["Homard breton","Langoustine"],["Steak wagyu","Steak charolais"],["Agneau de lait","Agneau de pré-salé"],
+    ["Saumon fumé","Truite fumée"],["Sushi","Sashimi"],["Ramen","Udon"],
+    ["Macaron","Éclair"],["Soufflé au chocolat","Fondant au chocolat"],["Comté","Beaufort"],
+    ["Brie","Camembert"],["Huile d'olive vierge extra","Huile d'olive vierge"],["Fleur de sel","Sel de Guérande"],
+    ["Chef étoilé Michelin","Chef étoilé Gault&Millau"],["Menu dégustation","Menu gastronomique"],["Sommelier","Caviste"],
+    ["Cuisson saignante","Cuisson à point"]
+  ]},
+  metiers: { name:"Métiers", icon:"💼", pairs:[
+    ["Médecin généraliste","Pédiatre"],["Chirurgien","Anesthésiste"],["Avocat","Notaire"],
+    ["Juge","Procureur"],["Architecte","Ingénieur en BTP"],["Développeur frontend","Développeur backend"],
+    ["Data scientist","Data analyst"],["Professeur des écoles","Professeur de lycée"],["Formateur","Coach professionnel"],
+    ["Journaliste de presse","Journaliste TV"],["Photographe","Vidéaste"],["Designer graphique","Directeur artistique"],
+    ["UX designer","UI designer"],["Chef cuisinier","Pâtissier"],["Sommelier","Barman"],
+    ["PDG","Directeur général"],["Manager","Team leader"],["Comptable","Auditeur financier"],
+    ["Trader","Analyste financier"],["Pompier","Secouriste"],["Policier","Gendarme"],
+    ["Pilote de ligne","Copilote"],["Astronaute","Cosmonaute"],["Freelance","Auto-entrepreneur"],
+    ["Salarié","Fonctionnaire"],["Docteur","Infirmier"],["Avocat","Juge"],
+    ["Professeur","Instituteur"],["Journaliste","Reporter"],["Chef cuisinier","Boulanger"],
+    ["Pilote","Capitaine"],["Architecte","Ingénieur"],["Acteur","Réalisateur"],
+    ["Chanteur","Rappeur"],["Banque","Assurance"],["Police","Armée"],
+    ["Ambulance","Pompiers"],["Urgentiste","Réanimateur"],["Cardiologue","Pneumologue"],
+    ["Dermatologue","Endocrinologue"],["Psychiatre","Psychologue"],["Pharmacien","Préparateur en pharmacie"],
+    ["Notaire","Huissier"],["Procureur","Avocat général"],["Commissaire","Inspecteur"],
+    ["Capitaine de police","Lieutenant"],["Colonel","Général"],["Sergent","Caporal"],
+    ["Data scientist","Machine learning engineer"],["DevOps","SRE"],["Product manager","Product owner"],
+    ["Growth hacker","Community manager"],["Influenceur","Créateur de contenu"],["Youtuber","Streamer"],
+    ["Podcasteur","Journaliste radio"],["Trader","Analyste quantitatif"],["Gestionnaire de portefeuille","Hedge fund manager"],
+    ["Comptable","Expert-comptable"],["Commissaire aux comptes","Auditeur"],["Cuisinier","Commis de cuisine"],
+    ["Pâtissier","Chocolatier"],["Vigile","Agent de sécurité"],["Maître-chien","Agent cynophile"],
+    ["Plombier","Chauffagiste"],["Électricien","Menuisier"],["Sage-femme","Auxiliaire de puériculture"],
+    ["Kinésithérapeute","Ostéopathe"],["Orthophoniste","Ergothérapeute"]
+  ]},
+  emotions: { name:"Émotions & Perso", icon:"😄", pairs:[
+    ["Joie","Euphorie"],["Tristesse","Mélancolie"],["Colère","Rage"],
+    ["Peur","Terreur"],["Amour","Passion amoureuse"],["Haine","Rancœur"],
+    ["Jalousie","Envie"],["Timidité","Introversion"],["Confiance en soi","Arrogance"],
+    ["Générosité","Altruisme"],["Curiosité","Soif d'apprendre"],["Ennui","Apathie"],
+    ["Nostalgie","Mélancolie douce"],["Fierté","Satisfaction"],["Honte","Culpabilité"],
+    ["Surprise","Stupéfaction"],["Dégoût","Répulsion"],["Empathie","Compassion"],
+    ["Anxiété","Stress chronique"],["Excitation","Frénésie"],["Solitude","Isolement"],
+    ["Espoir","Optimisme"],["Désespoir","Résignation"],["Amertume","Aigreur"],
+    ["Sérénité","Paix intérieure"],["Amour","Passion"],["Peur","Stress"],
+    ["Joie","Bonheur"],["Tristesse","Déprime"],["Fierté","Orgueil"],
+    ["Timide","Introverti"],["Bavard","Blagueur"],["Calme","Zen"],
+    ["Impulsif","Nerveux"],["Anxiété","Angoisse"],["Dépression","Burnout"],
+    ["Stress","Épuisement"],["Euphorie","Exaltation"],["Nostalgie","Regret"],
+    ["Colère","Frustration"],["Rancœur","Amertume"],["Extase","Béatitude"],
+    ["Sérénité","Quiétude"],["Mélancolie","Morosité"],["Excitation","Impatience"],
+    ["Surprise","Stupeur"],["Admiration","Vénération"],["Mépris","Dédain"],
+    ["Indifférence","Apathie"],["Confiance","Assurance"],["Timidité","Gêne"],
+    ["Arrogance","Suffisance"],["Avarice","Mesquinerie"],["Courage","Audace"],
+    ["Lâcheté","Couardise"],["Empathie","Bienveillance"],["Cruauté","Sadisme"],
+    ["Curiosité","Fascination"],["Ennui","Langueur"]
+  ]},
+  ville: { name:"Ville & Architecture", icon:"🏙️", pairs:[
+    ["Métro","Tramway"],["Bus","Trolleybus"],["Taxi","VTC"],
+    ["Vélib","Trottinette électrique"],["Appartement haussmannien","Appartement moderne"],["Studio","Chambre de bonne"],
+    ["Villa","Pavillon"],["Château","Manoir"],["Loft","Duplex"],
+    ["Supermarché","Hypermarché"],["Épicerie","Supérette"],["Marché couvert","Marché en plein air"],
+    ["Café parisien","Brasserie"],["Restaurant gastronomique","Bistrot"],["Musée national","Galerie d'art privée"],
+    ["Théâtre national","Théâtre privé"],["Bibliothèque municipale","Médiathèque"],["Parc public","Jardin privé"],
+    ["Gratte-ciel","Tour de bureaux"],["Immeuble résidentiel","Résidence étudiante"],["Pont suspendu","Viaduc"],
+    ["Tunnel routier","Tunnel ferroviaire"],["Mairie","Hôtel de ville"],["Commissariat","Brigade de gendarmerie"],
+    ["Centre commercial","Galerie marchande"],["Ville","Village"],["Taxi","Bus"],
+    ["Train","Métro"],["Mosquée","Église"],["École","Université"],
+    ["Prison","Tribunal"],["Hôpital","Clinique"],["Restaurant","Café"],
+    ["Hôtel","Airbnb"],["Supermarché","Épicerie"],["Cinéma","Théâtre"],
+    ["Bus","Tram"],["Tram","Métro"],["Scooter","Moto"],
+    ["Vélo","Trottinette"],["Avion","Hélicoptère"],["Bateau","Yacht"],
+    ["RER A","RER B"],["Ligne 13","Ligne 4"],["Uber","Bolt"],
+    ["Heetch","Kapten"],["Vélib","Lime"],["Bird","Dott"],
+    ["Hôtel Ibis","Hôtel Novotel"],["B&B Hotel","Campanile"],["Airbnb","Vrbo"],
+    ["Abritel","Gîte"],["Franprix","Monop'"],["Carrefour City","Spar"],
+    ["Starbucks","Costa Coffee"],["McCafé","Columbus Café"],["Bibliothèque universitaire","BNF"],
+    ["Salle de sport","Club de fitness"],["CrossFit box","Salle de yoga"],["Musée d'Orsay","Centre Pompidou"],
+    ["Louvre","Grand Palais"],["Parc de la Villette","Jardin des Tuileries"],["Bois de Boulogne","Bois de Vincennes"],
+    ["Gare du Nord","Gare de Lyon"],["Gare Saint-Lazare","Gare Montparnasse"],["Orly","CDG"],
+    ["Heathrow","Gatwick"],["Mosquée de Paris","Cathédrale Notre-Dame"],["Sacré-Cœur","Sainte-Chapelle"],
+    ["Tour Montparnasse","La Défense"],["Tour Eiffel","Arc de Triomphe"],["Studio","T2"],
+    ["T3","Loft"],["Quartier Latin","Le Marais"],["Belleville","Oberkampf"]
+  ]},
+  humour: { name:"Humour & Mèmes", icon:"🤣", pairs:[
+    ["Lol","Mdr"],["Ouf","Chelou"],["Wesh","Walahy"],
+    ["Bro","Frérot"],["Slay","Banger"],["Rizz","Charme"],
+    ["Cringe","Gênant"],["Vibe","Ambiance"],["Red flag","Yellow flag"],
+    ["Ghosting","Slow fading"],["Situationship","Zone grise"],["FWB","Plan régulier"],
+    ["Main character","NPC"],["Giga chad","Chad"],["Sigma","Alpha"],
+    ["W","L"],["Based","Woke"],["Boomer","Millennial"],
+    ["Zoomer","Gen Alpha"],["No cap","Fr fr"],["Understood the assignment","A raté l'occase"],
+    ["Touch grass","Sortir de chez soi"],["Skill issue","Manque d'effort"],["Delulu","Dans le déni"],
+    ["Rent free","Obsédé"],["Noël","Ramadan"],["Chad","Gigachad"],
+    ["NPC","Bot"],["Rizz","Game"],["Slay","Serve"],
+    ["Banger","Classique"],["Red flag","Ick"],["Talking stage","Situationship"],
+    ["Ghosting","Soft ghosting"],["Breadcrumbing","Orbiting"],["Delulu","Dans sa tête"],
+    ["Main character","Villain era"],["Hot girl summer","Brat summer"],["Era","Vibe"],
+    ["Understood the assignment","Ate and left no crumbs"],["Snatched","Drip"],["Fit","Outfit"],
+    ["No cap","On god"],["Lowkey","Highkey"],["Fanum tax","Ohio rizz"],
+    ["Skibidi","Rizzler"],["Gen Z","Gen Alpha"],["Millennial","Zoomer"],
+    ["Twitter/X","Finsta"],["Ratio","L+bozo"],["POV","GRWM"],
+    ["OOTD","GRWM"],["Rent free","Living in your head"],["Touch grass","Go outside"],
+    ["It's giving","This ain't it"],["Slay","Periodt"],["IYKYK","That girl"],
+    ["Clean girl","That girl"]
+  ]},
+  personnalites: { name:"Personnalités", icon:"👑", pairs:[
+    ["Poutine","Trump"],["Macron","Scholz"],["Xi Jinping","Kim Jong-un"],
+    ["Elon Musk","Jeff Bezos"],["Mark Zuckerberg","Sundar Pichai"],["Ronaldo","Messi"],
+    ["Mbappé","Vinicius Jr"],["Neymar","Dybala"],["LeBron James","Kevin Durant"],
+    ["Steph Curry","Klay Thompson"],["Novak Djokovic","Rafael Nadal"],["Carlos Alcaraz","Jannik Sinner"],
+    ["Lewis Hamilton","Max Verstappen"],["Charles Leclerc","George Russell"],["Beyoncé","Rihanna"],
+    ["Taylor Swift","Billie Eilish"],["Cardi B","Nicki Minaj"],["Drake","Travis Scott"],
+    ["Kanye West","Tyler the Creator"],["Eminem","Jay-Z"],["Pape François","Dalai Lama"],
+    ["Mohammed ben Salmane","Erdogan"],["Obama","Biden"],["Kylie Jenner","Kim Kardashian"],
+    ["Zelensky","Macron"],["Trump","Biden"],["Poutine","Zelensky"],
+    ["Drake","Kanye West"],["Taylor Swift","Ariana Grande"],["Elon Musk","Mark Zuckerberg"],
+    ["Jeff Bezos","Bill Gates"],["MrBeast","PewDiePie"],["Khamenei","Kim Jong-un"],
+    ["Poutine","Xi Jinping"],["Trump","Bolsonaro"],["Macron","Trudeau"],
+    ["Netanyahu","Ben Gvir"],["MBS","MBZ"],["Sam Altman","Sundar Pichai"],
+    ["Jensen Huang","Lisa Su"],["Tim Cook","Satya Nadella"],["Cristiano Ronaldo","Lionel Messi"],
+    ["Neymar","Mbappé"],["LeBron James","Steph Curry"],["Giannis","KD"],
+    ["Tyson Fury","Anthony Joshua"],["Canelo","Crawford"],["Kendrick Lamar","J. Cole"],
+    ["Taylor Swift","Beyoncé"],["Rihanna","Cardi B"],["MrBeast","KSI"],
+    ["IShowSpeed","Kai Cenat"],["PewDiePie","Markiplier"],["Ninja","Shroud"],
+    ["Kim Kardashian","Paris Hilton"],["Kylie Jenner","Kendall Jenner"],["Zendaya","Timothée Chalamet"],
+    ["Sydney Sweeney","Jenna Ortega"],["Leonardo DiCaprio","Brad Pitt"],["Tom Hanks","Morgan Freeman"],
+    ["Cristiano Ronaldo","Karim Benzema"],["Ibrahimovic","Drogba"]
+  ]},
+  actu: { name:"Actu brûlante", icon:"📰", pairs:[
+    ["Gaza","Cisjordanie"],["Hamas","Djihad islamique"],["Tsahal","Armée libanaise"],
+    ["Iran","Irak"],["Hezbollah","Houthis"],["OTAN","Union européenne"],
+    ["Zelensky","Poutine"],["Drone Shahed","Drone Bayraktar"],["Sanctions","Embargo"],
+    ["ChatGPT","Claude AI"],["Gemini","Copilot"],["IA générative","IA agentique"],
+    ["Bitcoin","Ethereum"],["Crypto","Stablecoin"],["NFT","Token"],
+    ["Inflation","Stagflation"],["Récession","Croissance négative"],["Fake news","Désinformation"],
+    ["Deep fake","Manipulation IA"],["Migration légale","Migration irrégulière"],["Demandeur d'asile","Réfugié"],
+    ["Populisme","Nationalisme"],["Grève","Manifestation"],["Hamas","Hezbollah"],
+    ["Tsahal","Armée US"],["OTAN","ONU"],["Houthis","Djihad islamique"],
+    ["Daech","Al-Qaïda"],["XRP","Solana"],["Binance","Coinbase"],
+    ["BlackRock ETF","Grayscale"],["ChatGPT","Gemini"],["Sora","Runway"],
+    ["TikTok banni","Huawei banni"],["5G","6G"],["Récession","Inflation"],
+    ["Grève générale","Manifestation"],["Extrême droite","Populisme"],["Wokisme","Cancel culture"],
+    ["Immigration légale","Immigration irrégulière"],["Réchauffement climatique","Montée des eaux"],["Énergie nucléaire","Charbon"],
+    ["Solaire","Éolien"],["Pandémie","Épidémie"],["Long Covid","Variole du singe"],
+    ["RN","LFI"],["AfD","Fratelli d'Italia"]
+  ]},
+  fetes: { name:"Fêtes & Substances", icon:"🎉", pairs:[
+    ["Vodka","Tequila"],["Rhum","Gin"],["Whisky","Bourbon"],
+    ["Bière blonde","Bière brune"],["Vin rouge","Vin rosé"],["Champagne","Crémant"],
+    ["Shot","Shooter"],["Cocktail","Long drink"],["Pré-soirée","Apéro"],
+    ["Club","Boîte de nuit"],["After","After-after"],["Festival","Rave"],
+    ["DJ set","Live set"],["Karaoké","Soirée jeux"],["Gueule de bois","Ressac"],
+    ["Cannabis","CBD"],["Joint","Spliff"],["Weed","Hash"],
+    ["MDMA","Ecstasy"],["Speed","Amphétamine"],["Cocaïne","Crack"],
+    ["Champignon psilocybine","LSD"],["Kétamine","GHB"],["Vape","Pod"],
+    ["Hookah","Chicha"],["Bière","Vin"],["Boîte de nuit","Bar"],
+    ["Gin tonic","Vodka tonic"],["Mojito","Caïpirinha"],["Margarita","Daïquiri"],
+    ["Long Island","Sex on the Beach"],["Spritz","Hugo"],["Kir","Kir royal"],
+    ["Pinte","Demi"],["Blonde","Brune"],["IPA","Pale Ale"],
+    ["Pinot noir","Merlot"],["Chardonnay","Sauvignon blanc"],["Tequila shot","Shot de whisky"],
+    ["Bière pong","Flip cup"],["VIP","Carré"],["Table","Bouteille"],
+    ["Ticket entrée","Guest list"],["Videur","Agent de sécurité"],["DJ","DJ set"],
+    ["Sono","Sound system"],["Rave","Teknikal"],["Cocaïne","Speed"],
+    ["LSD","Champignons"]
+  ]},
+  insultes: { name:"Gros mots & Insultes", icon:"🤬", pairs:[
+    ["Connard","Enfoiré"],["Abruti","Crétin"],["Idiot","Imbécile"],
+    ["Bouffon","Clown"],["Baltringue","Lavette"],["Lâche","Froussard"],
+    ["Mytho","Affabulateur"],["Traître","Faux-cul"],["Hypocrite","Faux-jeton"],
+    ["Arrogant","Prétentieux"],["Égoïste","Narcissique"],["Jaloux","Envieux"],
+    ["Relou","Chiant"],["Parasite","Profiteur"],["Radin","Avare"],
+    ["Manipulateur","Pervers"],["Toxique","Nocif"],["Victime","Pleurnicheur"],
+    ["Troll","Hater"],["Keyboard warrior","Gros parleur"],["Raté","Looser"],
+    ["Incompétent","Incapable"],["Fou","Cinglé"],["Bizarre","Chelou"],
+    ["Ringard","Has-been"],["Baltringue","Branleur"],["Caillera","Racaille"],
+    ["Bouffon","Guignol"],["Fumier","Ordure"],["Ploucs","Bouseux"],
+    ["Beauf","Clochard"],["Incapable","Bon à rien"],["Menteur","Mytho"],
+    ["Faux-cul","Hypocrite"],["Traître","Lâche"],["Larbins","Lèche-cul"],
+    ["Parano","Maboul"],["Dingue","Cinglé"],["Chiant","Lourd"],
+    ["Relou","Pénible"],["Arrogant","Hautain"],["Suffisant","Prétentieux"],
+    ["Radin","Pingre"],["Avare","Grippe-sou"],["Aigri","Amer"],
+    ["Stressant","Anxiogène"],["Toxique","Nuisible"],["Débile","Attardé"],
+    ["Abruti","Benêt"]
+  ]},
+  adulte_soft: { name:"Séduction (Soft)", icon:"💋", adult: true, pairs:[
+    ["Séduction","Drague"],["Flirter","Charmer"],["Draguer","Aborder"],
+    ["Baiser","Bisou"],["Câlin","Étreinte"],["Caresse","Frôlement"],
+    ["Désir","Envie"],["Attirance","Coup de foudre"],["Crush","Béguin"],
+    ["Tension sexuelle","Chimie"],["Regard complice","Sourire charmeur"],["One night stand","Aventure d'un soir"],
+    ["Sextos","Messages coquins"],["Photo intime","Photo coquine"],["Strip-tease","Danse lascive"],
+    ["Lingerie fine","Dessous sexy"],["Massage sensuel","Massage relaxant"],["Fantasme","Désir secret"],
+    ["Rêve érotique","Pensée coquine"],["FWB","Plan régulier discret"],["Relation ouverte","Polyamour"],
+    ["Tinder match","Coup de foudre Hinge"],["RDV galant","Soirée romantique"],["Romance","Idylle"],
+    ["Intimité","Complicité"],["Mariage","Fiançailles"],["Couple","Amants"],
+    ["Flirt","Drague"],["Romance","Passion"],["Crush","Coup de foudre"],
+    ["Rendez-vous","Date"],["Bisou","Câlin"],["Petit ami","Fiancé"],
+    ["Petite amie","Fiancée"],["Ex","Ancien amour"],["Tinder","Hinge"],
+    ["Bumble","Happn"],["Meetic","AdopteUnMec"],["Match","Like"],
+    ["Super like","Boost"],["Swipe right","Swipe left"],["Match","Conversation"],
+    ["Photo de profil","Bio Tinder"],["Ouverture","Premier message"],["Plan cul","One night stand"],
+    ["FWB","Ami intime"],["Amant","Maîtresse"],["Liaison","Aventure"],
+    ["Jalousie","Possessivité"],["Rupture","Break"],["Réconciliation","Remise en couple"],
+    ["On/off","Relation compliquée"],["Monogamie","Fidélité"],["Premier baiser","Premier rendez-vous"],
+    ["Date","Sortie romantique"],["Soirée en amoureux","Week-end en amoureux"],["Sextos","Photos coquines"],
+    ["Appel vidéo intime","Cyber sexe"],["Lingerie","Dessous affriolants"],["Parfum séducteur","Tenue provocante"]
+  ]},
+  adulte_hard: { name:"Explicite (Hard)", icon:"🍆", adult: true, pairs:[
+    ["Pénis","Phallus"],["Vagin","Vulve"],["Fellation","Cunnilingus"],
+    ["Orgasme","Jouissance"],["Masturbation","Plaisir solitaire"],["Vibromasseur","Stimulateur clitoridien"],
+    ["Gode","Plug anal"],["Pénétration vaginale","Pénétration anale"],["Préliminaires","Foreplay"],
+    ["Bondage","Ligotage"],["Fessée","Domination"],["BDSM","Sado-masochisme"],
+    ["Dominatrice","Maîtresse"],["Soumis","Sub"],["Roleplay","Mise en scène érotique"],
+    ["Sex tape","Vidéo intime"],["OnlyFans","MYM"],["Cam girl","Créatrice adulte"],
+    ["Partouze","Orgie"],["Échangisme","Lifestyle"],["Plan à trois","Ménage à trois"],
+    ["Couguar","Femme mature"],["MILF","Femme expérimentée"],["Préservatif","Capote"],
+    ["Pilule contraceptive","Stérilet"],["Fellation","Pipe"],["Cunnilingus","Léchage"],
+    ["Pénétration","Rapport sexuel"],["Sodomie","Fisting"],["Gode","Vibromasseur"],
+    ["Plug anal","Boules de geisha"],["Pilule","Patch contraceptif"],["Sextoy","Accessoire érotique"],
+    ["Lubrifiant","Huile érotique"],["Bondage","Menottes"],["Fessée","Gifle érotique"],
+    ["Dominatrice","Maîtresse SM"],["Soumis","Esclave sexuel"],["Roleplay","Fantasme joué"],
+    ["Partouze","Gang bang"],["Échangisme","Swinging"],["Mym","Fansly"],
+    ["Porno amateur","Sex tape"],["Camshow","Livestream érotique"],["Ejaculation faciale","Finition"],
+    ["Squirt","Femejaculation"],["Cougar","MILF"],["Daddy","Sugar daddy"]
+  ]}
+};
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let players = [];
+let selectedPacks = new Set();
+let gameOrder = [];
+let assignments = {};
+let impostorPlayer = null;
+let currentPair = null;
+let currentRevIdx = 0;
+let cardFlipped = false;
+let timerSec = 600;
+let timerOn = false;
+let timerInt = null;
+
+const COLORS = ['#ff5757','#ffd166','#06d6a0','#4cc9f0','#b5179e','#ff9f1c','#4361ee','#2ec4b6','#e71d36','#7b2d8b','#56cfe1','#f77f00'];
+const AVATARS = ['🐶','🦊','🐸','🐼','🦁','🐯','🦄','🐨','🐙','🦋','🐲','🐺'];
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ═══════════════════════════════════════════════
+// PLAYERS
+// ═══════════════════════════════════════════════
+document.getElementById('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') addPlayer(); });
+
+function addPlayer() {
+  const inp = document.getElementById('nameInput');
+  const name = inp.value.trim();
+  if (!name || players.length >= 12) return;
+  if (players.find(p => p.name.toLowerCase() === name.toLowerCase())) {
+    inp.style.borderColor = 'var(--r)';
+    setTimeout(() => inp.style.borderColor = '', 1200);
+    return;
+  }
+  const i = players.length;
+  players.push({ name, color: COLORS[i % COLORS.length], avatar: AVATARS[i % AVATARS.length] });
+  inp.value = '';
+  inp.focus();
+  renderPlayers();
+}
+
+function removePlayer(i) { players.splice(i, 1); renderPlayers(); }
+
+function renderPlayers() {
+  const ul = document.getElementById('playerList');
+  ul.innerHTML = '';
+  players.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = 'player-item';
+    li.innerHTML = `
+      <div class="player-left">
+        <div class="avatar" style="background:${p.color}22;color:${p.color}">${p.avatar}</div>
+        <span class="player-name">${p.name}</span>
+      </div>
+      <button class="del-btn" onclick="removePlayer(${i})">✕</button>`;
+    ul.appendChild(li);
+  });
+  document.getElementById('btnNext1').disabled = players.length < 3;
+}
+
+// ═══════════════════════════════════════════════
+// PACKS
+// ═══════════════════════════════════════════════
+let adultUnlocked = false;
+
+function renderPackGrid() {
+  const grid = document.getElementById('packGrid');
+  grid.innerHTML = '';
+
+  // Normal packs
+  const normalPacks = Object.entries(PACKS).filter(([,p]) => !p.adult);
+  const adultPacks  = Object.entries(PACKS).filter(([,p]) => p.adult);
+
+  // Section titre normal
+  const titleNormal = document.createElement('div');
+  titleNormal.style.cssText = 'grid-column:1/-1;font-family:"Fredoka One",cursive;font-size:1rem;color:var(--muted);margin-top:4px;margin-bottom:2px';
+  titleNormal.textContent = '🎮 Thèmes classiques';
+  grid.appendChild(titleNormal);
+
+  normalPacks.forEach(([key, pack]) => {
+    grid.appendChild(makePackCard(key, pack));
+  });
+
+  // Séparateur +18
+  const sep = document.createElement('div');
+  sep.style.cssText = 'grid-column:1/-1;margin-top:16px';
+  sep.innerHTML = `
+    <div style="background:linear-gradient(135deg,rgba(255,87,87,.15),rgba(181,23,158,.15));border:2px solid rgba(255,87,87,.3);border-radius:14px;padding:14px 16px;text-align:center">
+      <div style="font-size:1.4rem;margin-bottom:4px">🔞</div>
+      <div style="font-family:'Fredoka One',cursive;font-size:1rem;color:var(--r);margin-bottom:4px">Packs Adultes +18</div>
+      <div style="font-size:.75rem;color:var(--muted);line-height:1.5;margin-bottom:10px">Contenu réservé aux personnes majeures.<br>En activant ces packs, vous confirmez avoir 18 ans ou plus.</div>
+      <button class="btn btn-sm" id="btnUnlock18" onclick="unlock18()"
+        style="background:linear-gradient(135deg,var(--r),var(--p));color:#fff;border:none;padding:9px 20px;border-radius:50px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.82rem;cursor:pointer;width:auto">
+        ✅ J'ai +18 ans — Débloquer
+      </button>
+    </div>`;
+  grid.appendChild(sep);
+
+  // Grid +18 (cachée par défaut)
+  const adultGrid = document.createElement('div');
+  adultGrid.id = 'adultGrid';
+  adultGrid.style.cssText = 'grid-column:1/-1;display:' + (adultUnlocked ? 'grid' : 'none') + ';grid-template-columns:1fr 1fr;gap:10px;margin-top:10px';
+  adultPacks.forEach(([key, pack]) => {
+    adultGrid.appendChild(makePackCard(key, pack, true));
+  });
+  grid.appendChild(adultGrid);
+
+  updateSelCount();
+}
+
+function makePackCard(key, pack, isAdult=false) {
+  const div = document.createElement('div');
+  div.className = 'pack-card' + (selectedPacks.has(key) ? ' on' : '') + (isAdult ? ' adult-card' : '');
+  div.id = 'pack-' + key;
+  div.style.cssText = isAdult ? 'border-color:rgba(255,87,87,.2)' : '';
+  div.innerHTML = `<div class="pack-icon">${pack.icon}</div><div class="pack-name">${pack.name}</div><div class="pack-count">${pack.pairs.length} paires</div>`;
+  div.onclick = () => togglePack(key);
+  return div;
+}
+
+function unlock18() {
+  adultUnlocked = true;
+  document.getElementById('btnUnlock18').textContent = '🔓 Débloqué !';
+  document.getElementById('btnUnlock18').disabled = true;
+  document.getElementById('adultGrid').style.display = 'grid';
+}
+
+function togglePack(key) {
+  if (selectedPacks.has(key)) selectedPacks.delete(key);
+  else selectedPacks.add(key);
+  const el = document.getElementById('pack-' + key);
+  el.classList.toggle('on', selectedPacks.has(key));
+  updateSelCount();
+}
+
+function selectAllPacks() {
+  const allKeys = Object.entries(PACKS)
+    .filter(([,p]) => !p.adult || adultUnlocked)
+    .map(([k]) => k);
+  const allSelected = allKeys.every(k => selectedPacks.has(k));
+  if (allSelected) {
+    allKeys.forEach(k => { selectedPacks.delete(k); document.getElementById('pack-'+k)?.classList.remove('on'); });
+  } else {
+    allKeys.forEach(k => { selectedPacks.add(k); document.getElementById('pack-'+k)?.classList.add('on'); });
+  }
+  updateSelCount();
+}
+
+function updateSelCount() {
+  const n = selectedPacks.size;
+  document.getElementById('selCount').textContent = n > 0 ? `${n} thème(s) sélectionné(s)` : '';
+  document.getElementById('btnStart').disabled = n === 0;
+}
+
+// ═══════════════════════════════════════════════
+// START GAME
+// ═══════════════════════════════════════════════
+function startGame() {
+  // Pick random pair from selected packs
+  const allPairs = [...selectedPacks].flatMap(k => PACKS[k].pairs);
+  currentPair = allPairs[Math.floor(Math.random() * allPairs.length)];
+
+  // Shuffle order
+  gameOrder = [...players].sort(() => Math.random() - 0.5);
+
+  // Pick random impostor
+  const impIdx = Math.floor(Math.random() * gameOrder.length);
+  impostorPlayer = gameOrder[impIdx];
+  assignments = {};
+  gameOrder.forEach((p, i) => { assignments[p.name] = i === impIdx ? currentPair[1] : currentPair[0]; });
+
+  // Render order list
+  const ul = document.getElementById('orderList');
+  ul.innerHTML = '';
+  gameOrder.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = 'order-item';
+    li.innerHTML = `
+      <div class="order-num" style="background:${p.color}">${i+1}</div>
+      <div class="avatar" style="background:${p.color}22;color:${p.color}">${p.avatar}</div>
+      <span style="font-weight:800">${p.name}</span>`;
+    ul.appendChild(li);
+  });
+
+  show('s-order');
+}
+
+// ═══════════════════════════════════════════════
+// REVEAL — système swipe vers le haut
+// ═══════════════════════════════════════════════
+let swipeStartY = 0;
+let swipeCurrentY = 0;
+let swipeRevealed = false;
+let swipeDragging = false;
+
+function startReveal() {
+  currentRevIdx = 0;
+  setupSwipeCard(0);
+  show('s-reveal');
+}
+
+function setupSwipeCard(idx) {
+  const p = gameOrder[idx];
+  const total = gameOrder.length;
+
+  // Remplir le contenu
+  document.getElementById('revProgress').textContent = `${idx+1} / ${total}`;
+  document.getElementById('swipeAvatar').textContent = p.avatar;
+  document.getElementById('swipeName').textContent = p.name;
+  document.getElementById('swipeWord').textContent = assignments[p.name];
+
+  // Reset état
+  swipeRevealed = false;
+  const card = document.getElementById('swipeCard');
+  card.style.transform = '';
+  card.style.transition = '';
+  document.getElementById('swipeFront').style.opacity = '1';
+  document.getElementById('swipeFront').style.transform = 'translateY(0)';
+  document.getElementById('swipeBack').style.transform = 'translateY(72%)';
+  document.getElementById('swipeDownHint').classList.remove('visible');
+  document.getElementById('btnNext').disabled = false;
+
+  // Attacher events
+  attachSwipeEvents();
+}
+
+function attachSwipeEvents() {
+  const card = document.getElementById('swipeCard');
+  card.ontouchstart = onSwipeTouchStart;
+  card.ontouchmove  = onSwipeTouchMove;
+  card.ontouchend   = onSwipeTouchEnd;
+  card.onmousedown  = onSwipeMouseDown;
+}
+
+function onSwipeTouchStart(e) {
+  swipeStartY = e.touches[0].clientY;
+  swipeCurrentY = swipeStartY;
+  swipeDragging = true;
+  const card = document.getElementById('swipeCard');
+  card.style.transition = 'none';
+}
+function onSwipeTouchMove(e) {
+  if (!swipeDragging) return;
+  e.preventDefault();
+  swipeCurrentY = e.touches[0].clientY;
+  const dy = swipeStartY - swipeCurrentY;
+  applySwipeDrag(dy);
+}
+function onSwipeTouchEnd() {
+  swipeDragging = false;
+  const dy = swipeStartY - swipeCurrentY;
+  finalizeSwipe(dy);
+}
+function onSwipeMouseDown(e) {
+  swipeStartY = e.clientY;
+  swipeCurrentY = swipeStartY;
+  swipeDragging = true;
+  const card = document.getElementById('swipeCard');
+  card.style.transition = 'none';
+  document.onmousemove = (ev) => {
+    if (!swipeDragging) return;
+    swipeCurrentY = ev.clientY;
+    applySwipeDrag(swipeStartY - swipeCurrentY);
+  };
+  document.onmouseup = () => {
+    swipeDragging = false;
+    document.onmousemove = null;
+    document.onmouseup = null;
+    finalizeSwipe(swipeStartY - swipeCurrentY);
+  };
+}
+
+function applySwipeDrag(dy) {
+  const card = document.getElementById('swipeCard');
+  const front = document.getElementById('swipeFront');
+  const back  = document.getElementById('swipeBack');
+
+  // dy = distance swipe vers le haut (positif quand tu montes)
+  const lift = Math.min(160, Math.max(0, dy));    // limite
+  const progress = Math.min(1, lift / 90);        // 0..1
+
+  // léger "lift" de la carte
+  card.style.transform = `translateY(${-lift * 0.18}px)`;
+  front.style.transform = `translateY(${-lift * 0.10}px)`;
+
+  // tiroir: de 72% (caché) à 0% (visible)
+  const hidden = 72;
+  const y = hidden * (1 - progress);
+  back.style.transform = `translateY(${y}%)`;
+
+  // hint bas (quand on révèle)
+  if (lift > 30) document.getElementById('swipeDownHint').classList.add('visible');
+  else document.getElementById('swipeDownHint').classList.remove('visible');
+}
+
+function finalizeSwipe(dy) {
+  const card = document.getElementById('swipeCard');
+  const front = document.getElementById('swipeFront');
+  const back  = document.getElementById('swipeBack');
+
+  // À chaque fin de swipe : on revient à l'état caché (peek)
+  card.style.transition = 'transform .22s cubic-bezier(.4,0,.2,1)';
+  front.style.transition = 'transform .18s ease';
+  back.style.transition = 'transform .18s ease';
+
+  card.style.transform = 'translateY(0)';
+  front.style.transform = 'translateY(0)';
+  back.style.transform = 'translateY(72%)';
+
+  setTimeout(() => {
+    document.getElementById('swipeDownHint').classList.remove('visible');
+    card.style.transition = '';
+    front.style.transition = '';
+    back.style.transition = '';
+  }, 240);
+}
+
+function nextReveal() {
+  currentRevIdx++;
+  if (currentRevIdx >= gameOrder.length) {
+    showFirstSpeaker();
+  } else {
+    // Petite animation de transition
+    const card = document.getElementById('swipeCard');
+    card.style.transition = 'transform .25s ease, opacity .25s ease';
+    card.style.opacity = '0';
+    card.style.transform = 'translateX(60px)';
+    setTimeout(() => {
+      card.style.transition = 'none';
+      card.style.transform = 'translateX(-60px)';
+      card.style.opacity = '0';
+      setupSwipeCard(currentRevIdx);
+      requestAnimationFrame(() => {
+        card.style.transition = 'transform .25s ease, opacity .25s ease';
+        card.style.transform = 'translateX(0)';
+        card.style.opacity = '1';
+      });
+    }, 250);
+  }
+}
+
+// ═══════════════════════════════════════════════
+// FIRST SPEAKER
+// ═══════════════════════════════════════════════
+function showFirstSpeaker() {
+  const first = gameOrder[Math.floor(Math.random() * gameOrder.length)];
+  document.getElementById('fspAvatar').textContent = first.avatar;
+  document.getElementById('fspName').textContent = first.name;
+  show('s-firstspeaker');
+}
+
+// ═══════════════════════════════════════════════
+// TIMER
+// ═══════════════════════════════════════════════
+const CIRC = 2 * Math.PI * 92; // ≈ 578
+
+function startTimerScreen() {
+  timerSec = 600;
+  timerOn = true;
+  clearInterval(timerInt);
+  renderTimer();
+  const arc = document.getElementById('tArc');
+  arc.style.strokeDasharray = CIRC;
+  arc.style.strokeDashoffset = 0;
+  document.getElementById('tLabel').textContent = 'En cours…';
+  document.getElementById('btnPause').textContent = '⏸ Pause';
+  show('s-timer');
+  timerInt = setInterval(tick, 1000);
+}
+
+function tick() {
+  if (!timerOn) return;
+  timerSec--;
+  renderTimer();
+  if (timerSec <= 0) { clearInterval(timerInt); confetti(); setTimeout(showAnswer, 800); }
+}
+
+function renderTimer() {
+  const m = String(Math.floor(timerSec/60)).padStart(2,'0');
+  const s = String(timerSec % 60).padStart(2,'0');
+  document.getElementById('tDisplay').textContent = `${m}:${s}`;
+  const offset = CIRC * (1 - timerSec/600);
+  document.getElementById('tArc').style.strokeDashoffset = offset;
+}
+
+function togglePause() {
+  timerOn = !timerOn;
+  document.getElementById('btnPause').textContent = timerOn ? '⏸ Pause' : '▶️ Reprendre';
+  document.getElementById('tLabel').textContent = timerOn ? 'En cours…' : 'En pause';
+}
+
+function endTimer() { clearInterval(timerInt); showAnswer(); }
+
+// ═══════════════════════════════════════════════
+// ANSWER
+// ═══════════════════════════════════════════════
+function showAnswer() {
+  document.getElementById('ansCivil').textContent = currentPair[0];
+  document.getElementById('ansImpostor').textContent = currentPair[1];
+  document.getElementById('ansName').textContent = impostorPlayer.avatar + ' ' + impostorPlayer.name;
+  show('s-answer');
+  confetti();
+}
+
+function replay() {
+  startGame();
+}
+
+// ═══════════════════════════════════════════════
+// CONFETTI
+// ═══════════════════════════════════════════════
+function confetti() {
+  const wrap = document.getElementById('confettiWrap');
+  const emojis = ['🎉','🕵️','🃏','🎭','🎊','🔍','🤫','😱','👀','🎈','⭐','🔥'];
+  for (let i = 0; i < 20; i++) {
+    const s = document.createElement('span');
+    s.className = 'conf';
+    s.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left = Math.random()*100 + 'vw';
+    s.style.fontSize = (1.2 + Math.random()*1.4) + 'rem';
+    s.style.animationDuration = (2 + Math.random()*2) + 's';
+    s.style.animationDelay = (Math.random()*1.5) + 's';
+    wrap.appendChild(s);
+    s.addEventListener('animationend', () => s.remove());
+  }
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+renderPackGrid();
+</script>
+</body>
+</html>
